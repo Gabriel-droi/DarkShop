@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
-  Image, StyleSheet, SafeAreaView, TextInput, Alert,
+  Image, SafeAreaView, TextInput, Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useApp } from '../context/AppContext';
 import { RootStackParams } from '../navigation/AppNavigator';
+
+// ¡AQUÍ IMPORTAMOS TUS ESTILOS DESDE LA CARPETA NUEVA!
+import { s } from '../styles/CartScreenStyles';
 
 type Nav = NativeStackNavigationProp<RootStackParams>;
 
@@ -112,42 +115,3 @@ export default function CartScreen() {
     </SafeAreaView>
   );
 }
-
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#f4f6f8' },
-  header: { backgroundColor: '#131921', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16 },
-  headerTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
-  headerCount: { color: '#febd69', fontSize: 13 },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32 },
-  emptyTitle: { fontSize: 18, fontWeight: '700', color: '#111827' },
-  emptySub: { fontSize: 14, color: '#6b7280', textAlign: 'center' },
-  emptyBtn: { backgroundColor: '#febd69', paddingHorizontal: 32, paddingVertical: 12, borderRadius: 12 },
-  emptyBtnText: { color: '#131921', fontWeight: '700' },
-  item: { backgroundColor: '#fff', flexDirection: 'row', padding: 12, marginTop: 8, gap: 12 },
-  itemImg: { width: 80, height: 80, borderRadius: 10, resizeMode: 'cover', backgroundColor: '#f3f4f6' },
-  itemInfo: { flex: 1, gap: 4 },
-  itemName: { fontSize: 13, fontWeight: '500', color: '#111827' },
-  prime: { fontSize: 10, color: '#0ea5e9', fontWeight: '700' },
-  itemPrice: { fontSize: 15, fontWeight: '700', color: '#111827' },
-  qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  qtyBtn: { width: 28, height: 28, borderRadius: 8, borderWidth: 1, borderColor: '#e5e7eb', alignItems: 'center', justifyContent: 'center' },
-  qtyNum: { fontSize: 14, fontWeight: '700', color: '#111827', minWidth: 20, textAlign: 'center' },
-  removeBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 8 },
-  removeText: { fontSize: 11, color: '#ef4444' },
-  couponBox: { backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 12, marginTop: 8 },
-  couponTitle: { fontSize: 14, fontWeight: '600', color: '#111827' },
-  couponSuccess: { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0', borderWidth: 1, margin: 12, padding: 10, borderRadius: 10 },
-  couponSuccessText: { color: '#15803d', fontWeight: '600' },
-  couponRow: { flexDirection: 'row', gap: 8, padding: 12, backgroundColor: '#fff' },
-  couponInput: { flex: 1, borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13 },
-  couponBtn: { backgroundColor: '#febd69', paddingHorizontal: 16, borderRadius: 10, justifyContent: 'center' },
-  couponBtnText: { color: '#131921', fontWeight: '700', fontSize: 13 },
-  summary: { backgroundColor: '#fff', margin: 8, padding: 16, borderRadius: 12, gap: 8 },
-  summaryTitle: { fontSize: 15, fontWeight: '700', color: '#111827', marginBottom: 4 },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  summaryLabel: { fontSize: 13, color: '#6b7280' },
-  summaryVal: { fontSize: 13, color: '#111827', fontWeight: '500' },
-  checkoutBar: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: '#fff', padding: 16, paddingBottom: 24, borderTopWidth: 1, borderTopColor: '#f0f0f0' },
-  checkoutBtn: { backgroundColor: '#febd69', borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
-  checkoutBtnText: { color: '#131921', fontWeight: '800', fontSize: 15 },
-});

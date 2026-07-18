@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, SafeAreaView, KeyboardAvoidingView,
+  SafeAreaView, KeyboardAvoidingView,
   Platform, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
+
+// IMPORTAMOS TUS ESTILOS
+import { s } from '../styles/LoginScreenStyles';
 
 export default function LoginScreen() {
   const { setLoggedIn } = useApp();
@@ -105,35 +108,3 @@ export default function LoginScreen() {
     </SafeAreaView>
   );
 }
-
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#0d1117' },
-  container: { flex: 1, paddingHorizontal: 24 },
-  logoWrap: { alignItems: 'center', paddingTop: 48, paddingBottom: 24 },
-  logoBox: { width: 80, height: 80, backgroundColor: '#febd69', borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 12, shadowColor: '#febd69', shadowOpacity: 0.4, shadowRadius: 12, elevation: 8 },
-  appName: { color: '#fff', fontSize: 28, fontWeight: '900', letterSpacing: -0.5 },
-  tagline: { color: '#6b7280', fontSize: 13, marginTop: 4 },
-  tabRow: { flexDirection: 'row', backgroundColor: '#1a1f2e', borderRadius: 16, padding: 4, marginBottom: 20 },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center' },
-  tabActive: { backgroundColor: '#febd69' },
-  tabText: { color: '#6b7280', fontWeight: '600', fontSize: 13 },
-  tabTextActive: { color: '#0d1117' },
-  form: { gap: 12 },
-  inputWrap: { gap: 6 },
-  label: { color: '#9ca3af', fontSize: 12 },
-  inputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#1a1f2e', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', gap: 10 },
-  input: { flex: 1, color: '#fff', fontSize: 14 },
-  forgot: { alignSelf: 'flex-end' },
-  forgotText: { color: '#febd69', fontSize: 12 },
-  btn: { backgroundColor: '#febd69', borderRadius: 16, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
-  btnText: { color: '#0d1117', fontWeight: '800', fontSize: 15 },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 20, gap: 10 },
-  divider: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.08)' },
-  dividerText: { color: '#4b5563', fontSize: 12 },
-  socialRow: { flexDirection: 'row', gap: 10 },
-  socialBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#1a1f2e', borderRadius: 16, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  socialIcon: { fontSize: 14, fontWeight: '700' },
-  socialLabel: { color: '#fff', fontSize: 12, fontWeight: '600' },
-  terms: { color: '#4b5563', fontSize: 11, textAlign: 'center', marginTop: 20, paddingBottom: 20 },
-  termsLink: { color: '#febd69' },
-});

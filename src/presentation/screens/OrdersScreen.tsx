@@ -1,8 +1,11 @@
 import React from 'react';
-import { View, Text, FlatList, TouchableOpacity, Image, StyleSheet, SafeAreaView } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, Image, SafeAreaView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { mockProducts } from '../../infrastructure/data/mockProducts';
+
+// IMPORTAMOS TUS ESTILOS
+import { s } from '../styles/OrdersScreenStyles';
 
 const orders = [
   { id: 'DS-7823041', date: '12 jun 2026', total: 279.99, status: 'Entregado', productId: 1 },
@@ -19,13 +22,17 @@ const statusStyle: Record<string, { bg: string; color: string }> = {
 
 export default function OrdersScreen() {
   const navigation = useNavigation<any>();
+  
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}><Ionicons name="arrow-back" size={22} color="#fff" /></TouchableOpacity>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Ionicons name="arrow-back" size={22} color="#fff" />
+        </TouchableOpacity>
         <Text style={s.headerTitle}>Mis pedidos</Text>
         <Ionicons name="cube-outline" size={22} color="#febd69" />
       </View>
+      
       <FlatList
         data={orders}
         keyExtractor={i => i.id}
@@ -33,6 +40,7 @@ export default function OrdersScreen() {
         renderItem={({ item }) => {
           const product = mockProducts.find(p => p.id === item.productId);
           const st = statusStyle[item.status] ?? statusStyle['Procesando'];
+          
           return (
             <TouchableOpacity style={s.card} onPress={() => navigation.navigate('ProductDetail', { productId: item.productId })}>
               <Image source={{ uri: product?.img }} style={s.img} />
@@ -56,19 +64,3 @@ export default function OrdersScreen() {
     </SafeAreaView>
   );
 }
-
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#f4f6f8' },
-  header: { backgroundColor: '#131921', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16 },
-  headerTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
-  card: { backgroundColor: '#fff', borderRadius: 16, flexDirection: 'row', padding: 12, gap: 12, borderWidth: 1, borderColor: '#f0f0f0' },
-  img: { width: 64, height: 64, borderRadius: 12, resizeMode: 'cover', backgroundColor: '#f3f4f6' },
-  info: { flex: 1, gap: 4 },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  orderId: { fontSize: 11, fontFamily: 'monospace', color: '#6b7280' },
-  statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20 },
-  statusText: { fontSize: 10, fontWeight: '700' },
-  date: { fontSize: 11, color: '#9ca3af' },
-  bottomRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  total: { fontSize: 15, fontWeight: '800', color: '#111827' },
-});
