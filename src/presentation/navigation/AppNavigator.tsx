@@ -2,7 +2,7 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { View, Text } from 'react-native';
+import { Text } from 'react-native';
 import { useApp } from '../context/AppContext';
 
 import LoginScreen from '../screens/LoginScreen';
@@ -38,6 +38,7 @@ function TabNavigator() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
+        tabBarLabelPosition: 'below-icon',
         tabBarStyle: { backgroundColor: '#fff', borderTopColor: '#f0f0f0', height: 60, paddingBottom: 8 },
         tabBarActiveTintColor: '#febd69',
         tabBarInactiveTintColor: '#9ca3af',

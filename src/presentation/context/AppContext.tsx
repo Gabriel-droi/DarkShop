@@ -2,9 +2,19 @@ import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { CartItem } from '../../domain/entities/CartItem';
 import { Product } from '../../domain/entities/Product';
 
+// 🟢 1. Definimos la interfaz para el Usuario
+export interface User {
+  name?: string;
+  nombre?: string;
+  email?: string;
+  [key: string]: any;
+}
+
 interface AppContextType {
   isLoggedIn: boolean;
   setLoggedIn: (v: boolean) => void;
+  user: User | null;                          // 👈 Agregado
+  setUser: (user: User | null) => void;       // 👈 Agregado
   cart: CartItem[];
   addToCart: (product: Product) => void;
   removeFromCart: (productId: number) => void;
@@ -18,6 +28,7 @@ const AppContext = createContext<AppContextType>({} as AppContextType);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [isLoggedIn, setLoggedIn] = useState(false);
+  const [user, setUser] = useState<User | null>(null); // 🟢 2. Estado del usuario
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<number[]>([]);
 
@@ -45,7 +56,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const cartCount = cart.reduce((s, i) => s + i.quantity, 0);
 
   return (
-    <AppContext.Provider value={{ isLoggedIn, setLoggedIn, cart, addToCart, removeFromCart, updateQty, cartCount, wishlist, toggleWishlist }}>
+    <AppContext.Provider value={{ 
+      isLoggedIn, 
+      setLoggedIn, 
+      user, 
+      setUser, 
+      cart, 
+      addToCart, 
+      removeFromCart, 
+      updateQty, 
+      cartCount, 
+      wishlist, 
+      toggleWishlist 
+    }}>
       {children}
     </AppContext.Provider>
   );

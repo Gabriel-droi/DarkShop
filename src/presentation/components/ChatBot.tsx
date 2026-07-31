@@ -4,20 +4,14 @@ import {
   StyleSheet, Animated, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { sendChatMessage } from '../../infrastructure/services/api';
 
 interface Message {
-  id: string;
+  id: string | number;
   from: 'bot' | 'user';
   text: string;
   time: string;
 }
-
-const botReplies: Record<string, string> = {
-  '¿Dónde está mi pedido?': 'Tu pedido #DS-7812930 está en camino 🚚 y llegará hoy entre 2pm–6pm.',
-  '¿Cómo hago una devolución?': 'Ve a Perfil → Mis pedidos → selecciona el artículo → pulsa Devolver. Tienes 30 días y el envío es gratis 🎉',
-  '¿Qué métodos de pago aceptan?': 'Aceptamos Visa, Mastercard, OXXO Pay y transferencia bancaria 💳',
-  '¿Cuáles son las ofertas de hoy?': 'Hoy tenemos hasta 50% en electrónica ⚡ y 40% en moda. ¡Revisa la sección de Ofertas!',
-};
 
 const quickReplies = [
   '¿Dónde está mi pedido?',
@@ -32,6 +26,7 @@ function getTime() {
 
 export function ChatBot() {
   const [open, setOpen] = useState(false);
+  const [conversationId] = useState<string>(`conv-${Date.now()}`);
   const [messages, setMessages] = useState<Message[]>([
     { id: '0', from: 'bot', text: '¡Hola! 👋 Soy DarkBot, tu asistente. ¿En qué puedo ayudarte?', time: getTime() },
   ]);
@@ -44,22 +39,43 @@ export function ChatBot() {
     Animated.spring(scale, { toValue: open ? 1 : 0, useNativeDriver: true, damping: 15 }).start();
   }, [open]);
 
-  const send = (text: string) => {
-    if (!text.trim()) return;
-    const userMsg: Message = { id: Date.now().toString(), from: 'user', text, time: getTime() };
+  // Enviar mensaje conectando a la API centralizada
+  const sendMessage = async (text: string) => {
+    if (!text.trim() || typing) return;
+
+    const userMsgText = text.trim();
+    const userMsg: Message = { id: Date.now(), from: "user", text: userMsgText, time: getTime() };
+    
     setMessages(prev => [...prev, userMsg]);
-    setInput('');
+    setInput("");
     setTyping(true);
-    setTimeout(() => {
-      const reply = botReplies[text] ?? 'Entendido 🤔 Te recomiendo contactar soporte por WhatsApp: +505 8888 9999';
+
+    try {
+      // 🟢 Usa la API global para evitar problemas de IP o JWT
+      const data = await sendChatMessage(userMsgText, conversationId);
+
       setTyping(false);
-      setMessages(prev => [...prev, { id: (Date.now() + 1).toString(), from: 'bot', text: reply, time: getTime() }]);
-    }, 1200);
+      setMessages(prev => [...prev, {
+        id: Date.now() + 1,
+        from: "bot",
+        text: data?.response || data?.reply || data?.message || "Sin respuesta del bot",
+        time: getTime()
+      }]);
+    } catch (error) {
+      console.error("Error en ChatBot:", error);
+      setTyping(false);
+      setMessages(prev => [...prev, {
+        id: Date.now() + 1,
+        from: "bot",
+        text: "Sin conexión 😔 Intenta nuevamente.",
+        time: getTime()
+      }]);
+    }
   };
 
   return (
     <>
-      {/* Chat window */}
+      {/* Ventana de Chat */}
       <Animated.View style={[s.chatWindow, { transform: [{ scale }], opacity: scale }]} pointerEvents={open ? 'auto' : 'none'}>
         {/* Header */}
         <View style={s.chatHeader}>
@@ -76,18 +92,18 @@ export function ChatBot() {
           </TouchableOpacity>
         </View>
 
-        {/* Messages */}
+        {/* Mensajes */}
         <FlatList
           ref={listRef}
           data={messages}
-          keyExtractor={i => i.id}
+          keyExtractor={i => i.id.toString()}
           style={s.msgList}
           contentContainerStyle={{ padding: 12, gap: 10 }}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
           ListFooterComponent={typing ? (
             <View style={[s.bubble, s.bubbleBot]}>
               <View style={s.typingDots}>
-                {[0,1,2].map(i => <View key={i} style={[s.typingDot, { opacity: 0.4 + i * 0.2 }]} />)}
+                {[0, 1, 2].map(i => <View key={i} style={[s.typingDot, { opacity: 0.4 + i * 0.2 }]} />)}
               </View>
             </View>
           ) : messages.length === 1 ? (
@@ -95,7 +111,7 @@ export function ChatBot() {
               <Text style={s.quickTitle}>Preguntas frecuentes</Text>
               <View style={s.quickGrid}>
                 {quickReplies.map(q => (
-                  <TouchableOpacity key={q} style={s.quickBtn} onPress={() => send(q)}>
+                  <TouchableOpacity key={q} style={s.quickBtn} onPress={() => sendMessage(q)}>
                     <Text style={s.quickBtnText} numberOfLines={2}>{q}</Text>
                   </TouchableOpacity>
                 ))}
@@ -124,9 +140,9 @@ export function ChatBot() {
               onChangeText={setInput}
               placeholder="Escribe un mensaje..."
               placeholderTextColor="#6b7280"
-              onSubmitEditing={() => send(input)}
+              onSubmitEditing={() => sendMessage(input)}
             />
-            <TouchableOpacity style={[s.sendBtn, !input.trim() && s.sendBtnDisabled]} onPress={() => send(input)} disabled={!input.trim()}>
+            <TouchableOpacity style={[s.sendBtn, !input.trim() && s.sendBtnDisabled]} onPress={() => sendMessage(input)} disabled={!input.trim()}>
               <Ionicons name="send" size={16} color="#131921" />
             </TouchableOpacity>
           </View>
@@ -143,9 +159,9 @@ export function ChatBot() {
 }
 
 const s = StyleSheet.create({
-  fab: { position: 'absolute', bottom: 80, right: 16, width: 56, height: 56, borderRadius: 28, backgroundColor: '#febd69', alignItems: 'center', justifyContent: 'center', shadowColor: '#febd69', shadowOpacity: 0.5, shadowRadius: 10, elevation: 8 },
+  fab: { position: 'absolute', bottom: 80, right: 16, width: 56, height: 56, borderRadius: 28, backgroundColor: '#febd69', alignItems: 'center', justifyContent: 'center', shadowColor: '#febd69', shadowOpacity: 0.5, shadowRadius: 10, elevation: 8, zIndex: 999 },
   fabDot: { position: 'absolute', top: 6, right: 6, width: 12, height: 12, borderRadius: 6, backgroundColor: '#22c55e', borderWidth: 2, borderColor: '#febd69' },
-  chatWindow: { position: 'absolute', bottom: 148, right: 16, width: 300, height: 420, backgroundColor: '#0d1117', borderRadius: 20, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 20, elevation: 12 },
+  chatWindow: { position: 'absolute', bottom: 148, right: 16, width: 320, height: 440, backgroundColor: '#0d1117', borderRadius: 20, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 20, elevation: 12, zIndex: 999 },
   chatHeader: { backgroundColor: '#131921', flexDirection: 'row', alignItems: 'center', padding: 12, gap: 10 },
   botAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#febd69', alignItems: 'center', justifyContent: 'center' },
   botName: { color: '#fff', fontWeight: '700', fontSize: 13 },

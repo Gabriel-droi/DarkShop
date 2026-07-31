@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
   SafeAreaView, TextInput, Alert,
@@ -16,10 +16,23 @@ type Nav = NativeStackNavigationProp<RootStackParams>;
 
 export default function ProfileScreen() {
   const navigation = useNavigation<Nav>();
-  const { setLoggedIn, wishlist } = useApp();
+  
+  // 🟢 1. Extraemos 'user' y 'setUser' del contexto global
+  const { user, setUser, setLoggedIn, wishlist } = useApp();
+  
   const [editing, setEditing] = useState(false);
-  const [name, setName] = useState('Carlos Mendoza');
-  const [email, setEmail] = useState('carlos.mendoza@email.com');
+  
+  // 🟢 2. Inicializamos el estado local con los datos reales del usuario
+  const [name, setName] = useState(user?.name || user?.nombre || 'Usuario DarkShop');
+  const [email, setEmail] = useState(user?.email || 'correo@ejemplo.com');
+
+  // Sincronizar por si el usuario global cambia desde otro lado
+  useEffect(() => {
+    if (user) {
+      setName(user.name || user.nombre || 'Usuario DarkShop');
+      setEmail(user.email || 'correo@ejemplo.com');
+    }
+  }, [user]);
 
   const confirmLogout = () =>
     Alert.alert('Cerrar sesión', '¿Seguro que quieres salir?', [
@@ -27,11 +40,19 @@ export default function ProfileScreen() {
       { text: 'Sí, salir', style: 'destructive', onPress: () => setLoggedIn(false) },
     ]);
 
+  // 🟢 3. Función para guardar los cambios de edición
+  const handleSave = () => {
+    if (setUser) {
+      setUser({ ...user, name, email });
+    }
+    setEditing(false);
+  };
+
   const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
 
   const menuItems = [
     { icon: 'cube-outline', label: 'Mis pedidos', badge: '3', action: () => navigation.navigate('Orders') },
-    { icon: 'heart-outline', label: 'Lista de deseos', badge: String(wishlist.length), action: () => {} },
+    { icon: 'heart-outline', label: 'Lista de deseos', badge: String(wishlist?.length || 0), action: () => {} },
     { icon: 'location-outline', label: 'Mis direcciones', badge: '', action: () => {} },
     { icon: 'card-outline', label: 'Métodos de pago', badge: '', action: () => {} },
     { icon: 'notifications-outline', label: 'Notificaciones', badge: '', action: () => {} },
@@ -50,8 +71,19 @@ export default function ProfileScreen() {
               <TextInput style={s.editInput} value={name} onChangeText={setName} />
               <TextInput style={s.editInput} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
               <View style={s.editBtns}>
-                <TouchableOpacity style={s.cancelBtn} onPress={() => setEditing(false)}><Text style={s.cancelBtnText}>Cancelar</Text></TouchableOpacity>
-                <TouchableOpacity style={s.saveBtn} onPress={() => setEditing(false)}><Text style={s.saveBtnText}>Guardar</Text></TouchableOpacity>
+                <TouchableOpacity style={s.cancelBtn} onPress={() => {
+                  // Restaurar valores si cancela
+                  setName(user?.name || 'Usuario DarkShop');
+                  setEmail(user?.email || 'correo@ejemplo.com');
+                  setEditing(false);
+                }}>
+                  <Text style={s.cancelBtnText}>Cancelar</Text>
+                </TouchableOpacity>
+                
+                {/* Usar handleSave al guardar */}
+                <TouchableOpacity style={s.saveBtn} onPress={handleSave}>
+                  <Text style={s.saveBtnText}>Guardar</Text>
+                </TouchableOpacity>
               </View>
             </View>
           ) : (
@@ -62,7 +94,7 @@ export default function ProfileScreen() {
                 <Text style={s.profileEmail}>{email}</Text>
                 <View style={s.primeRow}>
                   <View style={s.primeBadge}><Text style={s.primeBadgeText}>prime</Text></View>
-                  <Text style={s.memberSince}>Miembro desde 2022</Text>
+                  <Text style={s.memberSince}>Miembro desde 2026</Text>
                 </View>
               </View>
               <TouchableOpacity onPress={() => setEditing(true)} style={s.editBtn}>

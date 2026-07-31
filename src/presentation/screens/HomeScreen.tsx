@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, FlatList, SafeAreaView, Dimensions,
+import React, { useState, useEffect } from 'react';
+import {
+  View, Text, ScrollView, TouchableOpacity, Image, FlatList,
+  SafeAreaView, Dimensions, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -8,10 +10,13 @@ import { useApp } from '../context/AppContext';
 import { mockProducts } from '../../infrastructure/data/mockProducts';
 import { RootStackParams } from '../navigation/AppNavigator';
 
-// 1. IMPORTACIÓN DEL CHATBOT
+// IMPORTACIÓN DE LA API
+import { getProducts } from "../../infrastructure/services/api";
+
+// CHATBOT
 import { ChatBot } from '../components/ChatBot';
 
-// IMPORTAMOS TUS ESTILOS DESDE LA NUEVA CARPETA
+// ESTILOS
 import { s } from '../styles/HomeScreenStyles';
 
 const { width } = Dimensions.get('window');
@@ -27,13 +32,41 @@ const categories = [
   { name: 'Electrónica', emoji: '📱' }, { name: 'Moda', emoji: '👗' },
   { name: 'Hogar', emoji: '🏠' }, { name: 'Deportes', emoji: '⚽' },
   { name: 'Libros', emoji: '📚' }, { name: 'Juguetes', emoji: '🧸' },
-  { name: 'Belleza', emoji: '💄' }, { name: 'Más', emoji: '⋯' },
+  { name: 'Belleza', emoji: '💄' }, { name: 'Alimentos', emoji: '🍎' },
 ];
 
 export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const { cartCount, wishlist, toggleWishlist } = useApp();
   const [bannerIndex, setBannerIndex] = useState(0);
+
+  // ESTADOS PARA LOS PRODUCTOS Y EL CARGANDO
+  const [products, setProducts] = useState<any[]>(mockProducts);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      try {
+        const data = await getProducts();
+        
+        // Extraemos los productos ya sea que la API responda un Array directo o un objeto { products: [...] }
+        const productList = Array.isArray(data) ? data : data?.products;
+
+        if (productList && productList.length > 0) {
+          setProducts(productList);
+        } else {
+          setProducts(mockProducts);
+        }
+      } catch (error) {
+        console.log("Error al conectar con la API, usando mockProducts locales:", error);
+        setProducts(mockProducts);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
 
   return (
     <SafeAreaView style={s.safe}>
@@ -109,63 +142,78 @@ export default function HomeScreen() {
               <Text style={s.sectionTitle}>Ofertas del día</Text>
               <View style={s.timerBadge}><Text style={s.timerText}>03:42:17</Text></View>
             </View>
-            <TouchableOpacity><Text style={s.seeAll}>Ver todas</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => navigation.navigate('Main', { screen: 'Search' } as any)}>
+              <Text style={s.seeAll}>Ver todas</Text>
+            </TouchableOpacity>
           </View>
-          <FlatList
-            horizontal showsHorizontalScrollIndicator={false}
-            data={mockProducts}
-            keyExtractor={i => String(i.id)}
-            contentContainerStyle={{ paddingLeft: 16, gap: 12 }}
-            renderItem={({ item }) => (
-              <View style={s.productCard}>
-                <TouchableOpacity onPress={() => navigation.navigate('ProductDetail', { productId: item.id })}>
-                  <Image source={{ uri: item.img }} style={s.productCardImg} />
-                </TouchableOpacity>
-                {item.discount && <View style={s.discountBadge}><Text style={s.discountText}>-{item.discount}%</Text></View>}
-                <TouchableOpacity style={s.wishBtn} onPress={() => toggleWishlist(item.id)}>
-                  <Ionicons name={wishlist.includes(item.id) ? 'heart' : 'heart-outline'} size={14} color={wishlist.includes(item.id) ? '#ef4444' : '#9ca3af'} />
-                </TouchableOpacity>
-                <View style={{ padding: 8 }}>
-                  <Text style={s.productName} numberOfLines={2}>{item.name}</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginVertical: 2 }}>
-                    <Ionicons name="star" size={10} color="#febd69" />
-                    <Text style={s.ratingText}>{item.rating}</Text>
+
+          {loading ? (
+            <ActivityIndicator size="large" color="#febd69" style={{ marginVertical: 20 }} />
+          ) : (
+            <FlatList
+              horizontal showsHorizontalScrollIndicator={false}
+              data={products}
+              keyExtractor={i => String(i.id)}
+              contentContainerStyle={{ paddingLeft: 16, gap: 12 }}
+              renderItem={({ item }) => {
+                const imgUri = item.img || item.image;
+                return (
+                  <View style={s.productCard}>
+                    <TouchableOpacity onPress={() => navigation.navigate('ProductDetail', { productId: item.id })}>
+                      <Image source={{ uri: imgUri }} style={s.productCardImg} />
+                    </TouchableOpacity>
+                    {item.discount && <View style={s.discountBadge}><Text style={s.discountText}>-{item.discount}%</Text></View>}
+                    <TouchableOpacity style={s.wishBtn} onPress={() => toggleWishlist(item.id)}>
+                      <Ionicons name={wishlist.includes(item.id) ? 'heart' : 'heart-outline'} size={14} color={wishlist.includes(item.id) ? '#ef4444' : '#9ca3af'} />
+                    </TouchableOpacity>
+                    <View style={{ padding: 8 }}>
+                      <Text style={s.productName} numberOfLines={2}>{item.name}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginVertical: 2 }}>
+                        <Ionicons name="star" size={10} color="#febd69" />
+                        <Text style={s.ratingText}>{item.rating || 4.5}</Text>
+                      </View>
+                      <Text style={s.price}>${item.price?.toFixed(2)}</Text>
+                      {item.original && <Text style={s.originalPrice}>${item.original.toFixed(2)}</Text>}
+                    </View>
                   </View>
-                  <Text style={s.price}>${item.price.toFixed(2)}</Text>
-                  <Text style={s.originalPrice}>${item.original.toFixed(2)}</Text>
-                </View>
-              </View>
-            )}
-          />
+                );
+              }}
+            />
+          )}
         </View>
 
         {/* Recommended */}
         <View style={[s.section, { paddingBottom: 100 }]}>
           <View style={s.sectionHeader}>
             <Text style={s.sectionTitle}>Recomendados</Text>
-            <TouchableOpacity><Text style={s.seeAll}>Ver más</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => navigation.navigate('Main', { screen: 'Search' } as any)}>
+              <Text style={s.seeAll}>Ver más</Text>
+            </TouchableOpacity>
           </View>
           <View style={s.recGrid}>
-            {mockProducts.map(item => (
-              <View key={item.id} style={s.recCard}>
-                <TouchableOpacity onPress={() => navigation.navigate('ProductDetail', { productId: item.id })}>
-                  <Image source={{ uri: item.img }} style={s.recImg} />
-                </TouchableOpacity>
-                <TouchableOpacity style={s.recWish} onPress={() => toggleWishlist(item.id)}>
-                  <Ionicons name={wishlist.includes(item.id) ? 'heart' : 'heart-outline'} size={14} color={wishlist.includes(item.id) ? '#ef4444' : '#9ca3af'} />
-                </TouchableOpacity>
-                <View style={{ padding: 10 }}>
-                  <Text style={s.productName} numberOfLines={2}>{item.name}</Text>
-                  <Text style={s.price}>${item.price.toFixed(2)}</Text>
-                  {item.prime && <Text style={s.prime}>prime · Envío gratis</Text>}
+            {products.map(item => {
+              const imgUri = item.img || item.image;
+              return (
+                <View key={item.id} style={s.recCard}>
+                  <TouchableOpacity onPress={() => navigation.navigate('ProductDetail', { productId: item.id })}>
+                    <Image source={{ uri: imgUri }} style={s.recImg} />
+                  </TouchableOpacity>
+                  <TouchableOpacity style={s.recWish} onPress={() => toggleWishlist(item.id)}>
+                    <Ionicons name={wishlist.includes(item.id) ? 'heart' : 'heart-outline'} size={14} color={wishlist.includes(item.id) ? '#ef4444' : '#9ca3af'} />
+                  </TouchableOpacity>
+                  <View style={{ padding: 10 }}>
+                    <Text style={s.productName} numberOfLines={2}>{item.name}</Text>
+                    <Text style={s.price}>${item.price?.toFixed(2)}</Text>
+                    {item.prime && <Text style={s.prime}>prime · Envío gratis</Text>}
+                  </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
         </View>
       </ScrollView>
 
-      {/* 2. EL COMPONENTE CHATBOT */}
+      {/* CHATBOT */}
       <ChatBot />
     </SafeAreaView>
   );

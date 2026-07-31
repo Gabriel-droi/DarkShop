@@ -2,16 +2,19 @@ import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
   SafeAreaView, KeyboardAvoidingView,
-  Platform, ActivityIndicator,
+  Platform, ActivityIndicator, Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 
-// IMPORTAMOS TUS ESTILOS
+// IMPORTS DE SERVICIOS
+import { loginApi, registerApi, setToken } from "../../infrastructure/services/api";
+
+// ESTILOS
 import { s } from '../styles/LoginScreenStyles';
 
-export default function LoginScreen() {
-  const { setLoggedIn } = useApp();
+export default function LoginScreen({ dispatch }: any) {
+  const { setLoggedIn, setUser } = useApp(); // 🟢 Importante: consumimos setUser del AppContext
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,9 +22,60 @@ export default function LoginScreen() {
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = () => {
+  // FUNCIÓN PRINCIPAL DE ENVÍO (LOGIN Y REGISTRO)
+  const handleSubmit = async () => {
+    if (!email || !password) {
+      Alert.alert("Campos requeridos", "Por favor ingresa tu correo y contraseña.");
+      return;
+    }
+
+    if (mode === 'register' && !name) {
+      Alert.alert("Campos requeridos", "Por favor ingresa tu nombre completo.");
+      return;
+    }
+
     setLoading(true);
-    setTimeout(() => { setLoading(false); setLoggedIn(true); }, 1200);
+    try {
+      let data;
+      
+      // Evaluamos el modo activo
+      if (mode === 'login') {
+        data = await loginApi(email.trim(), password);
+      } else {
+        data = await registerApi(name, email.trim(), password);
+      }
+
+      if (data && data.token) {
+        setToken(data.token); // guarda el token
+
+        // 🟢 PREPARACIÓN DEL USUARIO:
+        // Si la API trae el usuario en data.user o data.usuario, lo usamos.
+        // De lo contrario, armamos el nombre dinámicamente según el correo usado en Login.
+        const cleanEmail = email.trim();
+        const derivedName = mode === 'register' 
+          ? name 
+          : cleanEmail.split('@')[0].replace('.', ' ').replace(/(^\w|\s\w)/g, m => m.toUpperCase());
+
+        const userData = data.user || data.usuario || {
+          name: derivedName,
+          email: cleanEmail
+        };
+
+        // Guardamos en Redux / Contexto global
+        if (dispatch) dispatch({ type: "SET_USER", payload: userData });
+        if (setUser) setUser(userData); 
+        
+        // Cambiamos el estado de login
+        setLoggedIn(true);
+      } else {
+        Alert.alert("Error", data?.error || data?.message || "Ocurrió un problema al procesar la solicitud.");
+      }
+    } catch (error) {
+      console.error(error);
+      Alert.alert("Error de conexión", "No se pudo conectar al servidor Backend.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -54,7 +108,7 @@ export default function LoginScreen() {
               <Text style={s.label}>Nombre completo</Text>
               <View style={s.inputRow}>
                 <Ionicons name="person-outline" size={18} color="#6b7280" />
-                <TextInput style={s.input} value={name} onChangeText={setName} placeholder="Carlos Mendoza" placeholderTextColor="#4b5563" />
+                <TextInput style={s.input} value={name} onChangeText={setName} placeholder="Gabriel Test" placeholderTextColor="#4b5563" />
               </View>
             </View>
           )}
@@ -80,6 +134,8 @@ export default function LoginScreen() {
               <Text style={s.forgotText}>¿Olvidaste tu contraseña?</Text>
             </TouchableOpacity>
           )}
+          
+          {/* BOTÓN SUBMIT */}
           <TouchableOpacity style={s.btn} onPress={handleSubmit} disabled={loading}>
             {loading ? <ActivityIndicator color="#0d1117" /> : <Text style={s.btnText}>{mode === 'login' ? 'Entrar a DarkShop' : 'Crear cuenta'}</Text>}
           </TouchableOpacity>

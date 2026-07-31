@@ -10,12 +10,22 @@ import { mockProducts } from '../../infrastructure/data/mockProducts';
 import { useApp } from '../context/AppContext';
 import { RootStackParams } from '../navigation/AppNavigator';
 
-// IMPORTAMOS TUS ESTILOS
+// ESTILOS
 import { s } from '../styles/SearchScreenStyles';
 
 type Nav = NativeStackNavigationProp<RootStackParams>;
 
-const filters = ['Todos', 'Electrónica', 'Moda', 'Hogar', 'Deportes'];
+const filters = [
+  'Todos',
+  'Electrónica',
+  'Moda',
+  'Hogar',
+  'Deportes',
+  'Libros',
+  'Juguetes',
+  'Belleza',
+  'Alimentos'
+];
 
 export default function SearchScreen() {
   const navigation = useNavigation<Nav>();
@@ -50,6 +60,7 @@ export default function SearchScreen() {
             </TouchableOpacity>
           )}
         </View>
+
         {/* Filters */}
         <FlatList
           horizontal showsHorizontalScrollIndicator={false}
@@ -86,30 +97,43 @@ export default function SearchScreen() {
           data={filtered}
           keyExtractor={i => String(i.id)}
           contentContainerStyle={{ padding: 12, gap: 10 }}
-          renderItem={({ item }) => (
-            <TouchableOpacity style={s.card} onPress={() => navigation.navigate('ProductDetail', { productId: item.id })}>
-              <Image source={{ uri: item.img }} style={s.cardImg} />
-              {item.badge && <View style={s.badge}><Text style={s.badgeText}>{item.badge}</Text></View>}
-              <View style={s.cardInfo}>
-                <Text style={s.cardName} numberOfLines={2}>{item.name}</Text>
-                <View style={s.stars}>
-                  {[1, 2, 3, 4, 5].map(n => (
-                    <Ionicons key={n} name="star" size={11} color={n <= item.rating ? '#febd69' : '#e5e7eb'} />
-                  ))}
-                  <Text style={s.ratingText}>{item.rating} ({item.reviews})</Text>
+          renderItem={({ item }) => {
+            const imageUri = item.img || (item as any).image;
+            const originalPrice = item.original || (item.price ? item.price * 1.2 : 0);
+            const discountPercent = item.original && item.price
+              ? Math.round((1 - item.price / item.original) * 100)
+              : 15;
+
+            return (
+              <TouchableOpacity style={s.card} onPress={() => navigation.navigate('ProductDetail', { productId: item.id })}>
+                <Image source={{ uri: imageUri }} style={s.cardImg} />
+
+                {item.badge && <View style={s.badge}><Text style={s.badgeText}>{item.badge}</Text></View>}
+
+                <View style={s.cardInfo}>
+                  <Text style={s.cardName} numberOfLines={2}>{item.name}</Text>
+                  <View style={s.stars}>
+                    {[1, 2, 3, 4, 5].map(n => (
+                      <Ionicons key={n} name="star" size={11} color={n <= (item.rating || 4) ? '#febd69' : '#e5e7eb'} />
+                    ))}
+                    <Text style={s.ratingText}>{item.rating || 4.5} ({item.reviews || 100})</Text>
+                  </View>
+
+                  {item.prime && <Text style={s.prime}>prime · Envío gratis</Text>}
+
+                  <View style={s.priceRow}>
+                    <Text style={s.price}>${item.price?.toFixed(2)}</Text>
+                    {originalPrice > 0 && <Text style={s.original}>${originalPrice.toFixed(2)}</Text>}
+                    <Text style={s.discount}>-{discountPercent}%</Text>
+                  </View>
                 </View>
-                {item.prime && <Text style={s.prime}>prime · Envío gratis</Text>}
-                <View style={s.priceRow}>
-                  <Text style={s.price}>${item.price.toFixed(2)}</Text>
-                  <Text style={s.original}>${item.original.toFixed(2)}</Text>
-                  <Text style={s.discount}>-{Math.round((1 - item.price / item.original) * 100)}%</Text>
-                </View>
-              </View>
-              <TouchableOpacity onPress={() => toggleWishlist(item.id)} style={{ padding: 4 }}>
-                <Ionicons name={wishlist.includes(item.id) ? 'heart' : 'heart-outline'} size={18} color={wishlist.includes(item.id) ? '#ef4444' : '#d1d5db'} />
+
+                <TouchableOpacity onPress={() => toggleWishlist(item.id)} style={{ padding: 4 }}>
+                  <Ionicons name={wishlist.includes(item.id) ? 'heart' : 'heart-outline'} size={18} color={wishlist.includes(item.id) ? '#ef4444' : '#d1d5db'} />
+                </TouchableOpacity>
               </TouchableOpacity>
-            </TouchableOpacity>
-          )}
+            );
+          }}
         />
       )}
     </SafeAreaView>
